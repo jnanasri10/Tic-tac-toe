@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Tic Tac Toe</title>
+<style>
+    :root {
+        --bg: #f4f4f4;
+        --board: #ffffff;
+        --text: #333;
+        --x: #ff5252;
+        --o: #2196f3;
+        --btn: #333;
+        --btn-text: #fff;
+    }
+
+    body.dark {
+        --bg: #121212;
+        --board: #1e1e1e;
+        --text: #f4f4f4;
+        --btn: #f4f4f4;
+        --btn-text: #121212;
+    }
+
+    body.neon {
+        --bg: #000;
+        --board: #111;
+        --text: #0ff;
+        --x: #ff00ff;
+        --o: #00ff00;
+        --btn: #0ff;
+        --btn-text: #000;
+    }
+
+    body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: Arial, sans-serif;
+        text-align: center;
+        margin: 0;
+        padding: 20px;
+    }
+
+    h1 {
+        margin-bottom: 10px;
+    }
+
+    .board {
+        display: grid;
+        grid-template-columns: repeat(3, 100px);
+        gap: 10px;
+        justify-content: center;
+        margin: 20px auto;
+        background: var(--board);
+        padding: 15px;
+        border-radius: 10px;
+    }
+
+    .cell {
+        width: 100px;
+        height: 100px;
+        font-size: 2.5rem;
+        font-weight: bold;
+        cursor: pointer;
+        border: none;
+        border-radius: 8px;
+        background: var(--bg);
+        color: var(--text);
+    }
+
+    .cell.x { color: var(--x); }
+    .cell.o { color: var(--o); }
+
+    button, select {
+        margin: 5px;
+        padding: 8px 12px;
+        border-radius: 6px;
+        border: none;
+        cursor: pointer;
+        background: var(--btn);
+        color: var(--btn-text);
+    }
+
+    .stats {
+        margin-top: 15px;
+        font-size: 1.1rem;
+    }
+</style>
+</head>
+<body>
+
+<h1>Tic Tac Toe</h1>
+
+<select id="themeSelector">
+    <option value="">Light Theme</option>
+    <option value="dark">Dark Theme</option>
+    <option value="neon">Neon Theme</option>
+</select>
+
+<div class="board" id="board"></div>
+
+<h2 id="status">Player X's turn</h2>
+
+<button onclick="resetGame()">Restart Game</button>
+<button onclick="resetStats()">Reset History</button>
+
+<div class="stats">
+    <p>Wins (X): <span id="winsX">0</span></p>
+    <p>Wins (O): <span id="winsO">0</span></p>
+    <p>Draws: <span id="draws">0</span></p>
+</div>
+
+<script>
+    const board = document.getElementById("board");
+    const statusText = document.getElementById("status");
+    const themeSelector = document.getElementById("themeSelector");
+
+    let currentPlayer = "X";
+    let cells = Array(9).fill("");
+
+    let stats = JSON.parse(localStorage.getItem("tttStats")) || {
+        xWins: 0,
+        oWins: 0,
+        draws: 0
+    };
+
+    function updateStatsUI() {
+        document.getElementById("winsX").textContent = stats.xWins;
+        document.getElementById("winsO").textContent = stats.oWins;
+        document.getElementById("draws").textContent = stats.draws;
+    }
+
+    function saveStats() {
+        localStorage.setItem("tttStats", JSON.stringify(stats));
+    }
+
+    function createBoard() {
+        board.innerHTML = "";
+        cells.forEach((_, i) => {
+            const cell = document.createElement("button");
+            cell.className = "cell";
+            cell.onclick = () => makeMove(i, cell);
+            board.appendChild(cell);
+        });
+    }
+
+    function makeMove(index, cell) {
+        if (cells[index] !== "") return;
+
+        cells[index] = currentPlayer;
+        cell.textContent = currentPlayer;
+        cell.classList.add(currentPlayer.toLowerCase());
+
+        if (checkWinner()) {
+            statusText.textContent = `Player ${currentPlayer} wins!`;
+            if (currentPlayer === "X") stats.xWins++;
+            else stats.oWins++;
+            saveStats();
+            updateStatsUI();
+            disableBoard();
+            return;
+        }
+
+        if (cells.every(c => c !== "")) {
+            statusText.textContent = "It's a draw!";
+            stats.draws++;
+            saveStats();
+            updateStatsUI();
+            return;
+        }
+
+        currentPlayer = currentPlayer === "X" ? "O" : "X";
+        statusText.textContent = `Player ${currentPlayer}'s turn`;
+    }
+
+    function checkWinner() {
+        const wins = [
+            [0,1,2],[3,4,5],[6,7,8],
+            [0,3,6],[1,4,7],[2,5,8],
+            [0,4,8],[2,4,6]
+        ];
+        return wins.some(combo =>
+            combo.every(i => cells[i] === currentPlayer)
+        );
+    }
+
+    function disableBoard() {
+        document.querySelectorAll(".cell").forEach(c => c.disabled = true);
+    }
+
+    function resetGame() {
+        cells = Array(9).fill("");
+        currentPlayer = "X";
+        statusText.textContent = "Player X's turn";
+        createBoard();
+    }
+
+    function resetStats() {
+        if (!confirm("Reset win/loss history?")) return;
+        stats = { xWins: 0, oWins: 0, draws: 0 };
+        saveStats();
+        updateStatsUI();
+    }
+
+    themeSelector.addEventListener("change", e => {
+        document.body.className = e.target.value;
+        localStorage.setItem("tttTheme", e.target.value);
+    });
+
+    // Load saved theme
+    const savedTheme = localStorage.getItem("tttTheme");
+    if (savedTheme) {
+        document.body.className = savedTheme;
+        themeSelector.value = savedTheme;
+    }
+
+    updateStatsUI();
+    createBoard();
+</script>
+
+</body>
+</html>
